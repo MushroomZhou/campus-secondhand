@@ -1,0 +1,24 @@
+# 默认按文本处理，仓库内统一存 LF
+* text=auto eol=lf
+
+# 数据文件与批处理在 Windows 上编辑，检出为 CRLF
+*.txt text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 源码与文档统一 LF
+*.cpp text eol=lf
+*.h   text eol=lf
+*.hpp text eol=lf
+*.md  text eol=lf
+
+# 二进制资源不参与文本转换
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.docx binary
+*.pdf  binary
+*.zip  binary
+*.exe  binary
