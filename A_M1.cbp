@@ -34,6 +34,9 @@
 			</Target>
 		</Build>
 		<Unit filename="src/main.cpp" />
+		<Unit filename="src/list.cpp" />
+		<Unit filename="src/fileio.cpp" />
+		<Unit filename="src/ui.cpp" />
 		<Extensions>
 			<code_completion />
 			<debugger />
