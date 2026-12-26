@@ -131,11 +131,11 @@ double readPrice(const std::string& prompt)
     double value = 0.0;
 
     while (true) {
-        std::cout << prompt << "（>0，<=99999.99）: ";
+        std::cout << prompt << "（" << MIN_PRICE << "-" << MAX_PRICE << "）: ";
 
         if (!std::getline(std::cin, line)) {
-            std::cout << "\n输入结束，返回 0.0。\n";
-            return 0.0;
+            std::cout << "\n输入结束，返回 " << MIN_PRICE << "。\n";
+            return MIN_PRICE;
         }
 
         line = trim(line);
@@ -147,8 +147,9 @@ double readPrice(const std::string& prompt)
 
         double rounded = std::round(value * 100.0) / 100.0;
 
-        if (rounded <= 0.0 || rounded > 99999.99) {
-            std::cout << "输入无效：价格必须大于 0 且不超过 99999.99。\n";
+        if (rounded < MIN_PRICE || rounded > MAX_PRICE) {
+            std::cout << "输入无效：价格必须在 "
+                      << MIN_PRICE << "-" << MAX_PRICE << " 之间。\n";
             continue;
         }
 
@@ -266,7 +267,7 @@ std::string readCondition(const std::string& prompt)
 
 int readStatus(const std::string& prompt)
 {
-    return readInt(prompt + "（0在售/1已预订/2已售出）", 0, 2);
+    return readInt(prompt + "（0在售/1已预订/2已售出）", ON_SALE, SOLD);
 }
 
 static bool isLeapYear(int year)
