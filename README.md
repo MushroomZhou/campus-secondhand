@@ -2,7 +2,7 @@
 
 > 《高级语言程序设计》期末课程设计
 > 上海大学　计算机工程与科学学院　网络空间安全专业
-> 版本：v0.1-draft　｜　更新日期：2026-12-24
+> 版本：v0.3-m3　｜　更新日期：2026-12-26
 
 ---
 
@@ -115,24 +115,33 @@ campus-secondhand/
 │  ├─ status.cpp                # D
 │  ├─ recommend.cpp             # D
 │  └─ input.cpp                 # E
+├─ build.bat                    # 一键编译全部模块 -> campus.exe
+├─ run.bat                      # 从仓库根目录启动程序
+├─ pack_release.bat             # M4：生成 release 目录与 zip
 ├─ data/
 │  └─ items.txt                 # 20 条样例数据
 ├─ tests/
 │  ├─ data/
 │  │  ├─ empty.txt              # 空文件
 │  │  ├─ one_item.txt           # 单条数据
-│  │  └─ bad_items.txt          # 脏数据（8 类错误）
-│  ├─ test_B.cpp                # B 模块验收程序（T00~T08 共 20 个检查点）
+│  │  ├─ bad_items.txt          # 脏数据（8 类错误）
+│  │  ├─ bom_crlf.txt           # M3 加固：带 BOM + CRLF
+│  │  └─ all_bad.txt            # M3 加固：全部脏数据
+│  ├─ build_test_B.bat          # 编译 B 模块测试
+│  ├─ test_B.cpp                # B 模块验收程序（T00~T11 共 31 个检查点）
 │  └─ stub_list.cpp             # B 自测用临时链表，A 的 list.cpp 到位后删除
 ├─ docs/
-│  ├─ 任务分工与计划.md
-│  ├─ 场景定义书.md
 │  ├─ 数据文件格式.md
+│  ├─ 编译运行说明.md
+│  ├─ AI使用说明.md              # 报告附 2 同源，B 汇总
+│  ├─ 报告-第1章-数据格式与文件描述.md
+│  ├─ 报告-3.2-系统界面设计.md
+│  ├─ 报告-4.2-fileio与ui函数说明.md
+│  ├─ Release打包说明.md
+│  ├─ 任务分工与计划.md
 │  ├─ 测试用例表.md
 │  ├─ 开发日志.md
 │  ├─ 小组分工与贡献表.md
-│  ├─ AI使用说明.md
-│  ├─ 编译运行说明.md
 │  ├─ 视频链接.md
 │  ├─ diagrams/                 # 功能模块图、菜单草图、函数调用关系图
 │  └─ screenshots/              # 运行截图
@@ -140,6 +149,8 @@ campus-secondhand/
    ├─ 课程设计报告.docx
    └─ 课程设计报告.pdf
 ```
+
+> **合并进度（2026-12-26）**：上面的目录树是项目的完整目标结构，不代表当前已全部入库。截至本日，`src/list.cpp`（A）、`src/query.cpp` `src/sort.cpp` `src/stats.cpp`（C）、`src/crud.cpp` `src/status.cpp` `src/recommend.cpp`（D）、`src/input.cpp`（E）尚未合入。`build.bat` 在编译前逐个检查这些文件，缺哪个打印哪个，不会直接报错崩掉；B 的模块可先用 `tests\build_test_B.bat` 独立验收。缺什么、按什么顺序补，见 `docs/仓库接口问题清单.md`。
 
 **模块调用关系**：
 
@@ -255,6 +266,8 @@ campus-secondhand/
 | `empty.txt` | 空文件，测试"加载 0 条"的提示与空表显示 |
 | `one_item.txt` | 仅 1 条数据，测试边界情况 |
 | `bad_items.txt` | 含 8 类错误的脏数据：字段数不对、价格非数字、负价格、状态越界、编号重复、编号非数字、名称含逗号、价格带单位后缀 |
+| `bom_crlf.txt` | M3 新增：首字节带 UTF-8 BOM、行尾为 CRLF，3 条合法 + 1 条坏价格 |
+| `all_bad.txt` | M3 新增：3 行全部非法，用于验证"全脏文件返回空链表且不崩溃" |
 
 ---
 
@@ -361,11 +374,11 @@ tests\test_B.exe --auto
 预期结尾输出：
 
 ```
- 通过 20 项，失败 0 项
+ 通过 31 项，失败 0 项
  结论：B 的 fileio 与 ui 全部验收点通过。
 ```
 
-`--auto` 跳过交互直接跑完 T00~T08；不带参数则每步暂停，便于演示。`stub_list.cpp` 只是自测用的临时实现，**A 的 `list.cpp` 合入后必须删除**，且不要放进 `src/`。
+`--auto` 跳过交互直接跑完 T00~T11；不带参数则每步暂停，便于演示。`stub_list.cpp` 只是自测用的临时实现，**A 的 `list.cpp` 合入后必须删除**，且不要放进 `src/`。
 
 ---
 
@@ -419,11 +432,11 @@ tests\test_B.exe --auto
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | A 组长 | 周敏君 | 26123395 | MushroomZhou | `item.h`、`list.h/.cpp`、`main.cpp`、构建方式、合并与发布 | 第 2 章、第 5 章、第 7 章 |
 | B | 王玥鑫 | 26123396 | upstar30 | `fileio.h/.cpp`、`ui.h/.cpp`、README、编译运行说明、打包、视频 | 第 1 章、3.2、4.2（文件/UI 部分）、附 2 |
-| C | 于子谌 | 26123350 | 1336856582@qq.com（账号名待补） | `query`、`sort`、`stats` | 第 6 章部分、第 7 章汇总 |
+| C | 于子谌 | 26123350 | Yzc1236 | `query`、`sort`、`stats` | 第 6 章部分、第 7 章汇总 |
 | D | 刘星曈 | 26123398 | XINGTONG1020 | `crud`、`status`、`recommend` | 第 3 章部分、第 4 章部分 |
 | E | 徐慎祺 | 26123397 | andriep3petel | `input`、测试用例表、开发日志 | 第 6 章、测试章节 |
 
-> **待补项**：C 的 GitHub 用户名（目前只登记了登录邮箱 1336856582@qq.com）。分工一经确定，中途调整需在 `docs/小组分工与贡献表.md` 中登记并说明原因。
+> 五人的姓名、学号、GitHub 账号已全部确认。分工一经确定，中途调整需在 `docs/小组分工与贡献表.md` 中登记并说明原因。
 
 ### 8.1 分工原则
 
@@ -609,6 +622,12 @@ docs: 补充第 1 章数据格式说明
 | 文档 | 路径 | 负责人 |
 | :--- | :--- | :--- |
 | 数据文件格式详解 | `docs/数据文件格式.md` | B |
+| 报告第 1 章（可直接粘进 Word） | `docs/报告-第1章-数据格式与文件描述.md` | B |
+| 报告 3.2 系统界面设计 | `docs/报告-3.2-系统界面设计.md` | B |
+| 报告 4.2 文件与 UI 函数说明 | `docs/报告-4.2-fileio与ui函数说明.md` | B |
+| Release 打包说明 | `docs/Release打包说明.md` | B |
+| 仓库接口问题清单（合入前必读） | `docs/仓库接口问题清单.md` | B |
+| 运行截图（6 张） | `docs/screenshots/` | B |
 | 编译运行说明（详细版） | `docs/编译运行说明.md` | B |
 | 任务分工与计划 | `docs/任务分工与计划.md` | A |
 | 场景定义书 | `docs/场景定义书.md` | A |
@@ -632,4 +651,4 @@ docs: 补充第 1 章数据格式说明
 
 ---
 
-<p align="right"><sub>最后更新：2026-12-24　｜　维护：B（王玥鑫）</sub></p>
+<p align="right"><sub>最后更新：2026-12-26　｜　维护：B（王玥鑫）</sub></p>

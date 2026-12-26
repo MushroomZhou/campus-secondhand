@@ -14,6 +14,9 @@
 //   T06 空文件不报错、显示"当前没有物品。"
 //   T07 文件不存在时提示且原数据不变
 //   T08 保存失败（目录不存在）不破坏原文件
+//   T09 带 BOM + CRLF 的文件能正常读取（M3 加固）
+//   T10 全脏文件返回空链表且不崩溃（M3 加固）
+//   T11 空链表保存后能重新加载（M3 加固）
 // ============================================================
 
 #include "ui.h"
@@ -164,6 +167,44 @@ int main(int argc, char** argv)
     check("保存返回 false", !okSave2, okSave2 ? "却返回了 true" : err2);
     check("来源链表仍完整", getLength(head) == 20,
           std::to_string(getLength(head)) + " 条");
+    waitEnter();
+
+    // ---------- T09 BOM + CRLF ----------
+    step("T09 加载带 BOM 且使用 CRLF 换行的文件");
+    LoadStats st6;
+    Node* bom = loadItemsFromFile("tests/data/bom_crlf.txt", st6);
+    check("BOM 已被正确去掉", st6.loaded == 3,
+          "loaded=" + std::to_string(st6.loaded) + "（若 BOM 未去掉，首条会因编号非法被跳过）");
+    check("脏行照常跳过", st6.skipped == 1, "skipped=" + std::to_string(st6.skipped));
+    check("首条编号为 4001", bom != nullptr && bom->id == 4001,
+          bom ? ("id=" + std::to_string(bom->id)) : "链表为空");
+    printAll(bom);
+    freeList(bom);
+    waitEnter();
+
+    // ---------- T10 全脏文件 ----------
+    step("T10 加载 3 行全脏的文件，应返回空链表且不崩溃");
+    LoadStats st7;
+    Node* allbad = loadItemsFromFile("tests/data/all_bad.txt", st7);
+    check("文件仍能打开", st7.opened, "");
+    check("一条都没读进来", st7.loaded == 0, "loaded=" + std::to_string(st7.loaded));
+    check("3 行全部计入跳过", st7.skipped == 3, "skipped=" + std::to_string(st7.skipped));
+    check("返回空链表", allbad == nullptr, "");
+    waitEnter();
+
+    // ---------- T11 空链表保存 ----------
+    step("T11 把空链表保存成文件，再加载回来");
+    int saved3 = 0;
+    std::string err3;
+    std::remove("tests/out/empty_saved.txt");
+    bool okSave3 = saveItemsToFile(nullptr, "tests/out/empty_saved.txt", saved3, &err3);
+    check("空链表保存不报错", okSave3, okSave3 ? "" : err3);
+    check("写入 0 条", saved3 == 0, "saved=" + std::to_string(saved3));
+    LoadStats st8;
+    Node* back = loadItemsFromFile("tests/out/empty_saved.txt", st8);
+    check("空文件能重新加载", st8.opened, "");
+    check("重新加载 0 条", st8.loaded == 0, "loaded=" + std::to_string(st8.loaded));
+    freeList(back);
     waitEnter();
 
     // ---------- 汇总 ----------
