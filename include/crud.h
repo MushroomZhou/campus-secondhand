@@ -1,8 +1,8 @@
-﻿// crud.h
+// crud.h
 // D 模块：新增 / 删除 / 修改（M1 接口冻结草案）
 // 项目：校园二手物品交易管理系统
 // 依赖：item.h（Item、Node、状态常量与字段约束）
-// 说明：本阶段只冻结接口声明，不实现函数体。
+// 说明：接口在 M1 冻结，函数体见 src/crud.cpp。
 
 #ifndef CRUD_H
 #define CRUD_H
