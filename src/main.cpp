@@ -1,39 +1,17 @@
 #include <iostream>
-#include <limits>
 #include <string>
 
 #include "item.h"
 #include "list.h"
 #include "fileio.h"
 #include "ui.h"
-
-// M2 主程序框架：已接入 B 的 ui / fileio 和 A 的 list。
-// 查询、增删改等 C/D/E 模块合并后，再把对应 case 的占位替换成真实调用。
-
-// 读取菜单编号：过滤非数字和越界输入，避免 cin 失效后死循环。
-static int readChoice()
-{
-    int choice = 0;
-    while (true)
-    {
-        std::cout << "请输入操作编号（0-11）：";
-        if (std::cin >> choice)
-        {
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            if (choice >= 0 && choice <= 11)
-            {
-                return choice;
-            }
-            std::cout << "输入有误，请输入 0-11 之间的整数。\n";
-        }
-        else
-        {
-            std::cout << "输入有误，请输入数字。\n";
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        }
-    }
-}
+#include "input.h"
+#include "query.h"
+#include "sort.h"
+#include "stats.h"
+#include "crud.h"
+#include "status.h"
+#include "recommend.h"
 
 // 加载指定文件。
 // 返回 true 表示文件成功打开（允许是空文件/全部脏数据，此时 head 可能为 nullptr）；
@@ -56,6 +34,164 @@ static bool loadFromPath(Node*& head, const std::string& path, std::string& curr
     return true;
 }
 
+static void runQueryMenu(Node* head)
+{
+    while (true)
+    {
+        showQueryMenu();
+        int choice = readInt("请输入查询选项", 0, 10);
+        std::cout << std::endl;
+
+        switch (choice)
+        {
+        case 0:
+            return;
+        case 1:
+        {
+            int id = readInt("请输入要查询的物品编号", MIN_ID, MAX_ID);
+            queryById(head, id);
+            break;
+        }
+        case 2:
+        {
+            std::string keyword = readNonEmpty("请输入名称关键词（支持模糊匹配）", 50, true);
+            queryByName(head, keyword);
+            break;
+        }
+        case 3:
+        {
+            std::string category = readCategory("请输入要查询的类别");
+            queryByCategory(head, category);
+            break;
+        }
+        case 4:
+        {
+            int status = readInt("请输入要查询的状态（0=在售，1=已预订，2=已售出）", 0, 2);
+            queryByStatus(head, status);
+            break;
+        }
+        case 5:
+        {
+            double low = 0.0;
+            double high = 0.0;
+            while (true)
+            {
+                low = readPrice("请输入价格下限（元）");
+                high = readPrice("请输入价格上限（元）");
+                if (low <= high) break;
+                std::cout << "价格下限不能大于上限，请重新输入。\n";
+            }
+            queryByPriceRange(head, low, high);
+            break;
+        }
+        case 6:
+        {
+            double price = readPrice("请输入要查询的精确价格（元）");
+            queryByPrice(head, price);
+            break;
+        }
+        case 7:
+        {
+            std::string seller = readNonEmpty("请输入要查询的卖家昵称", 50, true);
+            queryBySeller(head, seller);
+            break;
+        }
+        case 8:
+        {
+            std::string condition = readCondition("请输入要查询的成色");
+            queryByCondition(head, condition);
+            break;
+        }
+        case 9:
+        {
+            std::string date = readDate("请输入要查询的上架日期");
+            queryByDate(head, date);
+            break;
+        }
+        case 10:
+            queryAll(head);
+            break;
+        default:
+            break;
+        }
+        pause();
+    }
+}
+
+static Node* runSortMenu(Node* head)
+{
+    while (true)
+    {
+        showSortMenu();
+        int choice = readInt("请输入排序选项", 0, 5);
+        std::cout << std::endl;
+
+        switch (choice)
+        {
+        case 0:
+            return head;
+        case 1:
+            head = sortByPrice(head, true);
+            printAll(head);
+            pause();
+            break;
+        case 2:
+            head = sortByPrice(head, false);
+            printAll(head);
+            pause();
+            break;
+        case 3:
+            head = sortById(head);
+            printAll(head);
+            pause();
+            break;
+        case 4:
+            head = sortByDate(head, false);
+            printAll(head);
+            pause();
+            break;
+        case 5:
+            head = sortByDate(head, true);
+            printAll(head);
+            pause();
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+static Node* runStatusMenu(Node* head)
+{
+    while (true)
+    {
+        showStatusMenu();
+        int choice = readInt("请输入状态操作选项", 0, 4);
+        std::cout << std::endl;
+
+        switch (choice)
+        {
+        case 0:
+            return head;
+        case 1:
+            head = reserveItem(head);
+            break;
+        case 2:
+            head = cancelReserve(head);
+            break;
+        case 3:
+            head = dealItem(head);
+            break;
+        case 4:
+            head = relistItem(head);
+            break;
+        default:
+            break;
+        }
+        pause();
+    }
+}
+
 int main()
 {
     initConsole();                  // B 的 ui：切换控制台到 UTF-8
@@ -72,15 +208,11 @@ int main()
     while (true)
     {
         showMainMenu();             // B 的 ui
-        int choice = readChoice();
+        int choice = readInt("请输入操作编号", 0, 11);
 
         if (choice == 0)
         {
-            std::cout << "\n是否保存数据？(y/n): ";
-            std::string answer;
-            std::getline(std::cin, answer);
-
-            if (!answer.empty() && (answer[0] == 'y' || answer[0] == 'Y'))
+            if (confirm("是否保存数据？"))
             {
                 int saved = 0;
                 std::string err;
@@ -108,35 +240,32 @@ int main()
             pause();
             break;
         case 3:
-            std::cout << "\n[待接入] 查询模块（C）尚未合并。\n";
-            pause();
+            runQueryMenu(head);
             break;
         case 4:
-            std::cout << "\n[待接入] 新增模块（D 的 crud）尚未合并。\n";
+            head = addItem(head);
             pause();
             break;
         case 5:
-            std::cout << "\n[待接入] 删除模块（D 的 crud）尚未合并。\n";
+            head = deleteItem(head);
             pause();
             break;
         case 6:
-            std::cout << "\n[待接入] 修改模块（D 的 crud）尚未合并。\n";
+            head = updateItem(head);
             pause();
             break;
         case 7:
-            std::cout << "\n[待接入] 排序模块（C）尚未合并。\n";
-            pause();
+            head = runSortMenu(head);
             break;
         case 8:
-            std::cout << "\n[待接入] 统计模块（C）尚未合并。\n";
+            showStatistics(head);
             pause();
             break;
         case 9:
-            std::cout << "\n[待接入] 状态管理模块（D）尚未合并。\n";
-            pause();
+            head = runStatusMenu(head);
             break;
         case 10:
-            std::cout << "\n[待接入] 预算助手（D）尚未合并。\n";
+            recommendByBudget(head);
             pause();
             break;
         case 11:
