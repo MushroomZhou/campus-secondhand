@@ -31,8 +31,8 @@ if not exist "src\query.cpp" ( echo   [missing] src\query.cpp  ^(module C^) & se
 if not exist "src\sort.cpp"  ( echo   [missing] src\sort.cpp   ^(module C^) & set "MISSING=1" )
 if not exist "src\stats.cpp" ( echo   [missing] src\stats.cpp  ^(module C^) & set "MISSING=1" )
 if not exist "src\crud.cpp"  ( echo   [missing] src\crud.cpp   ^(module D^) & set "MISSING=1" )
-if not exist "src\status.cpp"( echo   [missing] src\status.cpp ^(module D^) & set "MISSING=1" )
-if not exist "src\recommend.cpp"( echo [missing] src\recommend.cpp ^(module D^) & set "MISSING=1" )
+if not exist "src\status.cpp" ( echo   [missing] src\status.cpp ^(module D^) & set "MISSING=1" )
+if not exist "src\recommend.cpp" ( echo [missing] src\recommend.cpp ^(module D^) & set "MISSING=1" )
 if not exist "src\input.cpp" ( echo   [missing] src\input.cpp  ^(module E^) & set "MISSING=1" )
 if "!MISSING!"=="1" goto :NEED_FILES
 
