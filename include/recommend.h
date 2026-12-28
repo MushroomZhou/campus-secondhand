@@ -2,7 +2,7 @@
 // D 模块：预算助手（特色功能，M1 接口冻结草案）
 // 项目：校园二手物品交易管理系统
 // 依赖：item.h（Item、Node、状态常量）；实现时还需 list.h / input.h / sort.h / ui.h
-// 说明：本阶段只冻结接口声明，函数体在 M3 完成。
+// 说明：接口在 M1 冻结，函数体见 src/recommend.cpp。
 
 #ifndef RECOMMEND_H
 #define RECOMMEND_H
