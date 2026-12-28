@@ -37,6 +37,7 @@
 		<Unit filename="src/list.cpp" />
 		<Unit filename="src/fileio.cpp" />
 		<Unit filename="src/ui.cpp" />
+		<Unit filename="src/input.cpp" />
 		<Extensions>
 			<code_completion />
 			<debugger />
