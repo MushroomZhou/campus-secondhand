@@ -28,6 +28,7 @@
 #include <iomanip>
 #include <string>
 #include <cstdio>
+#include <filesystem>
 
 static int g_pass = 0;
 static int g_fail = 0;
@@ -56,6 +57,7 @@ static void waitEnter()
 int main(int argc, char** argv)
 {
     initConsole();
+    std::filesystem::create_directories("tests/out");
 
     g_auto = (argc > 1 && std::string(argv[1]) == "--auto");
 

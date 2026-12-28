@@ -9,8 +9,20 @@ setlocal
 cd /d "%~dp0.."
 
 set CXX=g++
-where %CXX% >nul 2>nul
-if errorlevel 1 set CXX="C:\Program Files\CodeBlocks\MinGW\bin\g++.exe"
+where g++ >nul 2>nul
+if errorlevel 1 (
+    if exist "D:\360Downloads\CodeBlocks\MinGW\bin\g++.exe" (
+        set CXX="D:\360Downloads\CodeBlocks\MinGW\bin\g++.exe"
+    ) else if exist "C:\Program Files\CodeBlocks\MinGW\bin\g++.exe" (
+        set CXX="C:\Program Files\CodeBlocks\MinGW\bin\g++.exe"
+    ) else (
+        echo [ERROR] g++ not found. Install MinGW-w64 or Code::Blocks with MinGW.
+        pause
+        exit /b 1
+    )
+)
+
+if not exist "tests\out" mkdir "tests\out"
 
 set LISTSRC=tests\stub_list.cpp
 if exist "src\list.cpp" (
