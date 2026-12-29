@@ -39,10 +39,11 @@ Run it with: run.bat
 |---|---|
 | `tests/test_list.cpp`（A 单链表边界） | 通过 19 项，失败 0 项 |
 | `tests/test_B.cpp --auto`（B fileio/ui，真实 list） | 通过 31 项，失败 0 项 |
+| `tests/test_module_c.cpp`（C 查询/排序/统计） | 通过 67 项，失败 0 项 |
 | `tests/test_crud.cpp`（D 增删改） | 通过 30 项，失败 0 项 |
 | `tests/test_status_recommend.cpp`（D 状态与预算助手） | 通过 30 项，失败 0 项 |
 
-说明：C 原有的 `test_module_c (1).cpp` 是针对更早接口（`countById`、`filterToNewList` 等）写的，和新版 query/sort/stats 实现不匹配，已随根目录旧文件清理；C 模块的本次验证通过主程序的完整查询/排序/统计/预算助手流程完成。
+说明：C 的独立自测已整理到 `tests/test_module_c.cpp`。C 最新提交引用了 `sortAndCheck`，但此前头文件和实现中都缺失；M3 集成时在 `include/sort.h` 和 `src/sort.cpp` 补上声明与实现（排序前后各统计一次结点数并打印，空表也安全），并把 C 根目录新增的 `main.cpp` 合入 `src/main.cpp`、清理重复的根目录头文件。修复后 C 自测 67 项全部通过，主程序的完整查询/排序/统计/预算助手流程也已跑通。
 
 ## 4. 完整交互流程验证
 
