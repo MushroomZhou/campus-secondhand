@@ -131,27 +131,33 @@ static Node* runSortMenu(Node* head)
         case 0:
             return head;
         case 1:
-            head = sortByPrice(head, true);
+            // 排序后核对结点数：界面会打印"排序前 X 个结点，排序后 X 个结点，一致"
+            head = sortAndCheck(head, [](Node* h) { return sortByPrice(h, true); },
+                                "价格从低到高");
             printAll(head);
             pause();
             break;
         case 2:
-            head = sortByPrice(head, false);
+            head = sortAndCheck(head, [](Node* h) { return sortByPrice(h, false); },
+                                "价格从高到低");
             printAll(head);
             pause();
             break;
         case 3:
-            head = sortById(head);
+            head = sortAndCheck(head, [](Node* h) { return sortById(h); },
+                                "编号从小到大");
             printAll(head);
             pause();
             break;
         case 4:
-            head = sortByDate(head, false);
+            head = sortAndCheck(head, [](Node* h) { return sortByDate(h, false); },
+                                "上架日期从早到晚");
             printAll(head);
             pause();
             break;
         case 5:
-            head = sortByDate(head, true);
+            head = sortAndCheck(head, [](Node* h) { return sortByDate(h, true); },
+                                "上架日期从新到旧");
             printAll(head);
             pause();
             break;

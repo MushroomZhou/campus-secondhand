@@ -1,6 +1,8 @@
 #include "sort.h"
 
-// 只依赖 item.h；不 #include <algorithm>，不调用 std::sort，
+#include <iostream>
+
+// 只依赖 item.h / list.h；不 #include <algorithm>，不调用 std::sort，
 // 排序全部由下面的链表指针重连完成。
 
 namespace {
@@ -67,4 +69,18 @@ Node* sortByDate(Node* head, bool newestFirst)
     return rebuildBySplice(head, [](const Node* a, const Node* b) {
         return a->date <= b->date;
     });
+}
+
+Node* sortAndCheck(Node* head, Node* (*sortFn)(Node*), const char* label)
+{
+    int before = getLength(head);
+    Node* sorted = sortFn(head);
+    int after = getLength(sorted);
+
+    std::cout << "排序方式：" << (label != nullptr ? label : "")
+              << "；排序前 " << before << " 个结点，排序后 " << after
+              << " 个结点，" << (before == after ? "一致" : "不一致") << "。"
+              << std::endl;
+
+    return sorted;
 }
