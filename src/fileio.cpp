@@ -116,6 +116,84 @@ static bool isKnownCategory(const std::string& c)
     return false;
 }
 
+// ------------------------------------------------------------
+// 小工具：成色是否在固定枚举内（与 E 的 readCondition 同一标准）
+// ------------------------------------------------------------
+static bool isKnownCondition(const std::string& c)
+{
+    for (int i = 0; i < CONDITION_COUNT; ++i)
+    {
+        if (c == CONDITIONS[i]) return true;
+    }
+    return false;
+}
+
+// ------------------------------------------------------------
+// 小工具：价格字面格式检查
+// 只接受"纯数字 + 最多一个小数点 + 小数点后 1~2 位"的形式，
+// 从字面上挡掉 1.234、12.、.5、+5、1e2 这类 stod 可能放行的写法。
+// 数值范围再由 loadItemsFromFile 里的 MIN_PRICE~MAX_PRICE 判断。
+// ------------------------------------------------------------
+static bool isValidPriceFormat(const std::string& s)
+{
+    if (s.empty()) return false;
+
+    std::string::size_type dot = s.find('.');
+    if (dot != std::string::npos && s.find('.', dot + 1) != std::string::npos)
+        return false;                                   // 多个小数点
+
+    std::string intPart = (dot == std::string::npos) ? s : s.substr(0, dot);
+    if (intPart.empty()) return false;                  // 不接受 ".5"
+    for (std::string::size_type i = 0; i < intPart.size(); ++i)
+    {
+        if (intPart[i] < '0' || intPart[i] > '9') return false;
+    }
+
+    if (dot != std::string::npos)
+    {
+        std::string decPart = s.substr(dot + 1);
+        if (decPart.empty() || decPart.size() > 2) return false;  // 小数位超 2 位
+        for (std::string::size_type i = 0; i < decPart.size(); ++i)
+        {
+            if (decPart[i] < '0' || decPart[i] > '9') return false;
+        }
+    }
+    return true;
+}
+
+// ------------------------------------------------------------
+// 小工具：真实日历日期 YYYY-MM-DD（规则与 input.cpp 的 isValidDate 一致）
+// input.cpp 的 isValidDate 是 static 内部函数、未在 input.h 导出，
+// 这里按同一套规则独立实现，保证"手工录入"与"文件加载"判定完全相同。
+// ------------------------------------------------------------
+static bool isLeapYear(int year)
+{
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
+static bool isValidDate(const std::string& s)
+{
+    if (s.size() != 10 || s[4] != '-' || s[7] != '-') return false;
+
+    for (std::string::size_type i = 0; i < s.size(); ++i)
+    {
+        if (i == 4 || i == 7) continue;
+        if (s[i] < '0' || s[i] > '9') return false;
+    }
+
+    int year  = (s[0] - '0') * 1000 + (s[1] - '0') * 100 + (s[2] - '0') * 10 + (s[3] - '0');
+    int month = (s[5] - '0') * 10 + (s[6] - '0');
+    int day   = (s[8] - '0') * 10 + (s[9] - '0');
+
+    if (year < 1900 || year > 2100) return false;
+    if (month < 1 || month > 12) return false;
+
+    int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (isLeapYear(year)) days[1] = 29;
+
+    return day >= 1 && day <= days[month - 1];
+}
+
 // ============================================================
 // 加载
 // ============================================================
@@ -168,12 +246,12 @@ Node* loadItemsFromFile(const std::string& path, LoadStats& stats)
         Item it;
         it.next = nullptr;
 
-        // 1) 编号
+        // 1) 编号（范围与 item.h 的 MIN_ID~MAX_ID 一致）
         std::string sId = trim(f[0]);
-        if (!parseInt(sId, it.id) || it.id <= 0)
+        if (!parseInt(sId, it.id) || it.id < MIN_ID || it.id > MAX_ID)
         {
             std::cout << "第 " << lineNo << " 行跳过：编号 \"" << sId
-                      << "\" 不是正整数" << std::endl;
+                      << "\" 不在 1~999999 范围内" << std::endl;
             ++stats.skipped;
             continue;
         }
@@ -196,12 +274,13 @@ Node* loadItemsFromFile(const std::string& path, LoadStats& stats)
             it.category = "其他";
         }
 
-        // 4) 价格（非负，且必须是纯数字）
+        // 4) 价格（0.01~99999.99、最多两位小数的纯数字）
         std::string sPrice = trim(f[3]);
-        if (!parseDouble(sPrice, it.price) || it.price < 0.0)
+        if (!isValidPriceFormat(sPrice) || !parseDouble(sPrice, it.price) ||
+            it.price < MIN_PRICE - 1e-9 || it.price > MAX_PRICE + 1e-9)
         {
             std::cout << "第 " << lineNo << " 行跳过：价格 \"" << sPrice
-                      << "\" 不是非负数字" << std::endl;
+                      << "\" 不合法（须为 0.01~99999.99、最多两位小数的纯数字）" << std::endl;
             ++stats.skipped;
             continue;
         }
@@ -215,11 +294,12 @@ Node* loadItemsFromFile(const std::string& path, LoadStats& stats)
             continue;
         }
 
-        // 6) 成色（不在枚举内原样保留，不影响统计）
+        // 6) 成色（必须在 4 档固定枚举内，否则跳过）
         it.condition = trim(f[5]);
-        if (it.condition.empty())
+        if (!isKnownCondition(it.condition))
         {
-            std::cout << "第 " << lineNo << " 行跳过：成色为空" << std::endl;
+            std::cout << "第 " << lineNo << " 行跳过：成色 \"" << it.condition
+                      << "\" 不在固定成色内（全新/九成新/八成新/七成新及以下）" << std::endl;
             ++stats.skipped;
             continue;
         }
@@ -235,11 +315,12 @@ Node* loadItemsFromFile(const std::string& path, LoadStats& stats)
             continue;
         }
 
-        // 8) 日期（只去空白，不强制校验格式，避免误伤）
+        // 8) 日期（必须是真实存在的 YYYY-MM-DD，含闰年与大小月判断）
         it.date = trim(f[7]);
-        if (it.date.empty())
+        if (!isValidDate(it.date))
         {
-            std::cout << "第 " << lineNo << " 行跳过：日期为空" << std::endl;
+            std::cout << "第 " << lineNo << " 行跳过：日期 \"" << it.date
+                      << "\" 不是真实有效的 YYYY-MM-DD 日期" << std::endl;
             ++stats.skipped;
             continue;
         }

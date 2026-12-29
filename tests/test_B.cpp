@@ -17,6 +17,7 @@
 //   T09 带 BOM + CRLF 的文件能正常读取（M3 加固）
 //   T10 全脏文件返回空链表且不崩溃（M3 加固）
 //   T11 空链表保存后能重新加载（M3 加固）
+//   T12 边界脏数据拦截：价格0/超上限/三位小数、成色非枚举、日期非法（M3 遗留修复）
 // ============================================================
 
 #include "ui.h"
@@ -207,6 +208,23 @@ int main(int argc, char** argv)
     check("空文件能重新加载", st8.opened, "");
     check("重新加载 0 条", st8.loaded == 0, "loaded=" + std::to_string(st8.loaded));
     freeList(back);
+    waitEnter();
+
+    // ---------- T12 边界校验（A 反馈的 fileio 遗留问题） ----------
+    step("T12 加载边界脏数据 tests/data/boundary_bad.txt");
+    LoadStats stB;
+    Node* bnd = loadItemsFromFile("tests/data/boundary_bad.txt", stB);
+    check("边界测试文件成功打开", stB.opened, "");
+    check("非空行共 8 条（6 坏 + 2 好）", stB.total == 8, "total=" + std::to_string(stB.total));
+    check("6 条越界/非法数据全部跳过", stB.skipped == 6,
+          "skipped=" + std::to_string(stB.skipped) + "（价格0、100000、1.234、成色随便、not-a-date、02-30）");
+    check("只读入 2 条临界合法数据", stB.loaded == 2 && getLength(bnd) == 2,
+          "loaded=" + std::to_string(stB.loaded) + "（0.01 元与 99999.99 元）");
+    check("合法两条编号为 6007、6008，无坏数据混入",
+          bnd != nullptr && bnd->id == 6007 && bnd->next != nullptr && bnd->next->id == 6008,
+          "loaded IDs 校验");
+    printAll(bnd);
+    freeList(bnd);
     waitEnter();
 
     // ---------- 汇总 ----------

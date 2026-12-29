@@ -2,7 +2,7 @@
 
 > 《高级语言程序设计》期末课程设计
 > 上海大学　计算机工程与科学学院　网络空间安全专业
-> 版本：v1.0-rc1　｜　更新日期：2026-12-28
+> 版本：v1.0-rc2　｜　更新日期：2026-12-30
 
 ---
 
@@ -125,11 +125,12 @@ campus-secondhand/
 │  │  ├─ empty.txt              # 空文件
 │  │  ├─ one_item.txt           # 单条数据
 │  │  ├─ bad_items.txt          # 脏数据（8 类错误）
+│  │  ├─ boundary_bad.txt       # M3 边界坏数据（6 条非法记录 + 2 条临界合法值）
 │  │  ├─ bom_crlf.txt           # M3 加固：带 BOM + CRLF
 │  │  └─ all_bad.txt            # M3 加固：全部脏数据
 │  ├─ build_test_B.bat          # 编译 B 模块测试
-│  ├─ test_B.cpp                # B 模块验收程序（T00~T11 共 31 个检查点）
-│  └─ stub_list.cpp             # B 自测用临时链表，A 的 list.cpp 到位后删除
+│  ├─ test_B.cpp                # B 模块验收程序（T00~T12 共 36 个检查点）
+│  └─ stub_list.cpp             # B 自测备用临时链表（A 的 src/list.cpp 已合入，默认链接真实实现）
 ├─ docs/
 │  ├─ 数据文件格式.md
 │  ├─ 编译运行说明.md
@@ -150,7 +151,7 @@ campus-secondhand/
    └─ 课程设计报告.pdf
 ```
 
-> **合并进度（2026-12-26）**：上面的目录树是项目的完整目标结构，不代表当前已全部入库。截至本日，`src/list.cpp`（A）、`src/query.cpp` `src/sort.cpp` `src/stats.cpp`（C）、`src/crud.cpp` `src/status.cpp` `src/recommend.cpp`（D）、`src/input.cpp`（E）尚未合入。`build.bat` 在编译前逐个检查这些文件，缺哪个打印哪个，不会直接报错崩掉；B 的模块可先用 `tests\build_test_B.bat` 独立验收。缺什么、按什么顺序补，见 `docs/仓库接口问题清单.md`。
+> **集成进度（2026-12-30）**：A 的 `list.cpp` 与总控、C 的查询/排序/统计、D 的增删改/状态/预算助手、E 的输入校验均已合入 `main` 分支，整机可用根目录 `build.bat` 一键编译生成 `campus.exe`。B 模块测试 `tests\build_test_B.bat` 默认链接真实的 `src/list.cpp`（仅在缺少该文件时才回退到自测备用的 `tests/stub_list.cpp`）。
 
 **模块调用关系**：
 
@@ -266,6 +267,7 @@ campus-secondhand/
 | `empty.txt` | 空文件，测试"加载 0 条"的提示与空表显示 |
 | `one_item.txt` | 仅 1 条数据，测试边界情况 |
 | `bad_items.txt` | 含 8 类错误的脏数据：字段数不对、价格非数字、负价格、状态越界、编号重复、编号非数字、名称含逗号、价格带单位后缀 |
+| `boundary_bad.txt` | M3 边界加固测试：8 行，含价格 `0.00`/`100000.00`/`1.234`、成色 `随便`、日期 `not-a-date`/`2026-02-30`（预期跳过 6 条），以及 `0.01`/`99999.99` 与 `2028-02-29` 闰日两条临界合法记录（预期正常读入） |
 | `bom_crlf.txt` | M3 新增：首字节带 UTF-8 BOM、行尾为 CRLF，3 条合法 + 1 条坏价格 |
 | `all_bad.txt` | M3 新增：3 行全部非法，用于验证"全脏文件返回空链表且不崩溃" |
 
@@ -364,21 +366,22 @@ pause
 
 ### 6.8 B 模块独立验收
 
-`fileio` 与 `ui` 不依赖其他模块，可单独编译验收，此时用 `tests/stub_list.cpp` 顶替 A 的链表实现：
+A 的 `src/list.cpp` 已合入仓库，推荐直接运行一键脚本 `tests\build_test_B.bat`，它会优先链接真实的 `src/list.cpp` 编译 `tests/test_B.exe`（仅当 `src/list.cpp` 不存在时才回退到 `tests/stub_list.cpp` 自测备用实现）：
 
 ```bash
-g++ -std=c++17 -Wall -Iinclude src/fileio.cpp src/ui.cpp tests/stub_list.cpp tests/test_B.cpp -o tests/test_B.exe -static -finput-charset=UTF-8 -fexec-charset=UTF-8
+tests\build_test_B.bat
 tests\test_B.exe --auto
 ```
 
 预期结尾输出：
 
 ```
- 通过 31 项，失败 0 项
- 结论：B 的 fileio 与 ui 全部验收点通过。
+ 通过 36 项，失败 0 项
 ```
 
-`--auto` 跳过交互直接跑完 T00~T11；不带参数则每步暂停，便于演示。`stub_list.cpp` 只是自测用的临时实现，**A 的 `list.cpp` 合入后必须删除**，且不要放进 `src/`。
+其中 T12 专门覆盖 M3 文件边界加固：`boundary_bad.txt` 共 8 行非空记录，验证 6 条非法记录（价格 `0.00`/`100000.00`/`1.234`、成色 `随便`、日期 `not-a-date`/`2026-02-30`）全部被跳过，且 `0.01` 与 `99999.99` 两条临界合法值正常读入（共 5 个检查点）。
+
+`--auto` 跳过交互直接跑完 T00~T12（共 36 个检查点）；不带参数则每步暂停，便于演示。`stub_list.cpp` 仅作为独立自测备用保留，不要放进 `src/` 参与整机编译。
 
 ---
 
@@ -651,4 +654,4 @@ docs: 补充第 1 章数据格式说明
 
 ---
 
-<p align="right"><sub>最后更新：2026-12-26　｜　维护：B（王玥鑫）</sub></p>
+<p align="right"><sub>最后更新：2026-12-30　｜　维护：B（王玥鑫）</sub></p>
