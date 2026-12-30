@@ -1,6 +1,6 @@
 # Release 打包说明
 
-> 作者：B（王玥鑫）。本文档记录 M3 阶段的 Release 准备工作，以及 M4 阶段出包与验证的具体步骤。
+> 作者：B（王玥鑫）。本文档说明 Release 发布包的结构、出包与验证方法。M4 已于 2026-12-30 实跑出包并完成干净目录测试（实测数据见 `docs/M4-Release与干净目录测试记录.md`）。
 
 ## 一、M3 阶段已完成（准备工作）
 
@@ -13,7 +13,7 @@
 | 编码统一 | 已完成 | 三个 bat 均 `chcp 65001`，编译参数统一 `-finput-charset=UTF-8 -fexec-charset=UTF-8` |
 | 静态链接 | 已完成 | 编译加 `-static`，exe 拷到没装 MinGW 的电脑也能运行 |
 
-**当前阻塞**：仓库里还没有 `src/list.cpp`（A）与 C/D/E 的全部模块，`build.bat` 会在第一步就报告缺失并退出，这是设计好的行为，不是脚本 bug。等模块齐了直接双击即可出包。
+**M4 状态（2026-12-30）**：`src/` 下 11 个模块源码均已合入 `main`，`pack_release.bat` 已升级并实跑通过——它会直接用 `-std=c++17 -O2 -Wall -Wextra -static` 重新编译 Release 版 `campus.exe`（约 2.94 MB，只依赖系统 DLL），自动拷贝 `run.bat`、`README.md`、`data\items.txt` 与 3 份说明文档，生成 UTF-8 的 `版本说明.txt`，再压缩成内部带单一顶层目录的 `campus-secondhand-v1.0.zip`（解压后得到完整文件夹，不会散文件）。脚本已处理 `g++` 不在 PATH 时自动寻找 Code::Blocks 自带 MinGW 路径，且批处理内嵌编码输出避开中文代码页与括号转义坑。
 
 ## 二、M4 阶段出包步骤
 
@@ -71,7 +71,7 @@ release/
 把 `release\campus-secondhand-v1.0\` **整个文件夹**复制到另一个盘的空白目录，例如 `D:\clean_test\`，然后：
 
 1. 双击 `run.bat`，确认能正常启动、能加载 20 条数据；
-2. 直接双击 `campus.exe`（不走 bat），确认此时提示"文件打开失败"——**这是预期行为**，说明相对路径逻辑正确，也说明为什么必须用 `run.bat` 启动；
+2. **相对路径原理验证**：在 cmd 里先切到别的目录，再用绝对路径运行 `campus.exe`（不走 `run.bat`），直接回车使用默认路径时会提示「文件打开失败：data/items.txt（文件不存在或没有读取权限），当前数据未改变。」但仍可正常进入菜单——这证明相对路径是相对**当前工作目录**而非 exe 目录，也说明统一用 `run.bat` 的必要性（补充实测：在资源管理器里直接双击 `campus.exe`，工作目录默认就是 exe 所在目录，所以也能正常读到同层 `data\items.txt`）；
 3. 在干净目录里执行一次保存，确认 `data\items.txt` 被正确更新；
 4. 确认没有依赖本机路径（把整个目录改名后仍能运行）。
 
@@ -85,7 +85,14 @@ release/
 git archive --format=zip --prefix=campus-secondhand-src/ -o campus-secondhand-src.zip v1.0-final
 ```
 
-GitHub 网页版等价操作：仓库首页 → Code → Download ZIP（下载的是当前分支最新提交的完整快照）。
+**截至 2026-12-30 本仓库网页版操作现状与规范做法**：远程当前只有 `M1-design`、`M2-basic` 两个标签，尚未创建 `v1.0-final`（也没有 GitHub Releases）。用**纯网页**从最终标签导出官方源码 zip 的步骤如下：
+
+1. 把所有最终代码与文档合入 `main` 后，打开仓库首页，点击右侧栏的 **Releases**（或页面顶部 **Add file** 旁的 **Releases** 入口），再点 **Draft a new release / Create a new release**。
+2. 点击 **Choose a tag** 下拉框，输入 `v1.0-final`，选择 **+ Create new tag: v1.0-final on publish**（目标分支选 `main`）。
+3. 发布标题填 `v1.0-final`，说明可附 M4 验收摘要；如需附上发布包，把 `campus-secondhand-v1.0.zip` 拖到 **Attach binaries by dropping them here or selecting them** 区域。
+4. 点绿色按钮 **Publish release**，标签与 Release 即正式发布。
+5. 在该 Release 页面下方 **Assets** 区域直接点击 **`Source code (zip)`**——这份 zip 就是 GitHub 官方**从 `v1.0-final` 标签精确导出**的源码包，自动不含 `.exe`、`.o` 和 `.git` 目录。
+6. 备用方式：仓库首页左上角分支下拉框切换到 Tags → 选 `v1.0-final` → 点 **Code → Download ZIP**，得到的也是该标签的快照。
 
 ## 三、常见问题
 
@@ -98,14 +105,15 @@ GitHub 网页版等价操作：仓库首页 → Code → Download ZIP（下载�
 | 干净目录里能启动但读不到数据 | 工作目录不对 | 用 `run.bat` 启动，或把 `data\` 放在 exe 同层 |
 | 打包后 zip 里中文文件名乱码 | 压缩工具编码问题 | 用 PowerShell `Compress-Archive`（脚本已采用），不要用老版本 WinRAR |
 
-## 四、M4 出包检查清单
+## 四、M4 出包检查清单（2026-12-30 本机实测核对）
 
-- [ ] `src/` 11 个 cpp 齐全，`build.bat` 无警告通过
-- [ ] `campus.exe` 能在本机跑通完整演示流程
-- [ ] `release\` 目录结构与上表一致
-- [ ] 干净目录（另一个盘）双击 `run.bat` 可运行
-- [ ] 干净目录里保存一次，数据文件被正确更新
-- [ ] 源码 zip 从 tag 导出，不含 exe / o / 缓存
-- [ ] `版本说明.txt` 里的日期与 commit 正确
-- [ ] README 的编译运行命令与实际一致
-- [ ] 把 zip 解压到第三台机器（或同学电脑）复验一次
+- [x] `src/` 11 个 cpp 齐全，`pack_release.bat` 内 `-O2 -Wall -Wextra -static` 编译零警告通过
+- [x] `campus.exe` 在干净目录跑通加载、列表（合计 799.30 元）、统计、保存（写入 20 条）与退出流程
+- [x] `release\` 目录结构与上表一致（`campus.exe`、`run.bat`、`README.md`、`版本说明.txt`、`data/items.txt` 与 `docs/` 三份说明）
+- [x] 干净目录下通过 `run.bat` 启动并退出码为 0（含从外部工作目录启动验证 `cd /d %~dp0` 生效）
+- [x] 干净目录里执行菜单 11 保存一次，提示「保存成功：共写入 20 条」，且原目录无 `.tmp`/`.bak` 残留
+- [x] Release zip 解压后中文文件名无乱码；解压目录改为中文名称后运行仍正常
+- [ ] 源码 zip 从 **`v1.0-final` 最终标签**导出（当前已提供基于最新 main 快照的官方源码候选 zip；标签需全组确认验收后在网页 Releases 创建，创建后按本文步骤 6 下载官方 `Source code (zip)` 即为最终版）
+- [x] `版本说明.txt` 里的构建日期与编译器版本为实跑生成
+- [x] README 与编译运行说明中的文件名、命令、测试项数与实际一致
+- [ ] 把 zip 发给另一位组员电脑（无 MinGW 环境）双击 `run.bat` 交叉复验一次（本机静态依赖已验证，建议组内互测留截图）

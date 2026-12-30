@@ -2,7 +2,7 @@
 
 > 《高级语言程序设计》期末课程设计
 > 上海大学　计算机工程与科学学院　网络空间安全专业
-> 版本：v1.0-rc2　｜　更新日期：2026-12-30
+> 版本：v1.0（M4 Release）　｜　更新日期：2026-12-30
 
 ---
 
@@ -289,7 +289,7 @@ campus-secondhand/
 在**项目根目录**执行：
 
 ```bash
-g++ -std=c++17 -Wall -Iinclude src/*.cpp -o ItemSystem.exe -static -finput-charset=UTF-8 -fexec-charset=UTF-8
+g++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/*.cpp -o campus.exe -static -finput-charset=UTF-8 -fexec-charset=UTF-8
 ```
 
 参数说明：
@@ -299,7 +299,7 @@ g++ -std=c++17 -Wall -Iinclude src/*.cpp -o ItemSystem.exe -static -finput-chars
 | `-std=c++17` | 使用 C++17 标准 |
 | `-Wall` | 打开常用警告，便于发现未使用变量、隐式类型转换等问题 |
 | `-Iinclude` | 让 `#include "item.h"` 能找到 `include/` 下的头文件 |
-| `-o ItemSystem.exe` | 指定输出文件名 |
+| `-o campus.exe` | 指定输出文件名 |
 | `-static` | 静态链接运行库，生成的 exe 拷到没装 MinGW 的电脑也能直接运行 |
 | `-finput-charset=UTF-8` | 告诉编译器源文件是 UTF-8 |
 | `-fexec-charset=UTF-8` | 让程序内的字符串字面量保持 UTF-8 字节，与数据文件一致 |
@@ -338,7 +338,7 @@ cmake --build build --config Release
 
 | 运行方式 | 当前工作目录 | 能否读到 data/items.txt |
 | :--- | :--- | :--- |
-| 在项目根目录执行 `./ItemSystem.exe` | 项目根目录 | 能 |
+| 在项目根目录执行 `./campus.exe`（或直接 `run.bat`） | 项目根目录 | 能 |
 | Code::Blocks 按 F9（Working dir 已设为项目根） | 项目根目录 | 能 |
 | 直接双击 exe | exe 所在目录 | **不一定能**，取决于 exe 与 data 的相对位置 |
 
@@ -347,9 +347,9 @@ cmake --build build --config Release
 ```bat
 @echo off
 cd /d "%~dp0"
-ItemSystem.exe
-pause
+campus.exe
 ```
+完整 `run.bat` 已放在仓库根目录（含文件存在性检查），Release 发布包中也会自带同一份脚本。实测确认：在资源管理器中直接双击 `campus.exe` 时工作目录即 exe 所在目录；但若在 cmd 中先切到其他目录再用绝对路径调用 `campus.exe`，相对路径 `data/items.txt` 会指向错误位置而提示「文件打开失败」，统一用 `run.bat` 启动最稳妥。
 
 ### 6.7 更换数据文件
 
@@ -630,7 +630,10 @@ docs: 补充第 1 章数据格式说明
 | 报告 4.2 文件与 UI 函数说明 | `docs/报告-4.2-fileio与ui函数说明.md` | B |
 | Release 打包说明 | `docs/Release打包说明.md` | B |
 | 仓库接口问题清单（合入前必读） | `docs/仓库接口问题清单.md` | B |
-| 运行截图（6 张） | `docs/screenshots/` | B |
+| 运行截图（早期 6 张 + M3 整机实测 6 张，共 12 张） | `docs/screenshots/` | B |
+| M4 Release 与干净目录测试记录 | `docs/M4-Release与干净目录测试记录.md` | B |
+| 样例数据校验记录 | `docs/样例数据校验记录.md` | B |
+| fileio 边界校验修复说明 | `docs/边界校验修复说明.md` | B |
 | 编译运行说明（详细版） | `docs/编译运行说明.md` | B |
 | 任务分工与计划 | `docs/任务分工与计划.md` | A |
 | 场景定义书 | `docs/场景定义书.md` | A |

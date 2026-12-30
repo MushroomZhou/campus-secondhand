@@ -1,58 +1,44 @@
 @echo off
+setlocal
 rem ============================================================
-rem  pack_release.bat - Build the M4 release package.
-rem  Produces: release\campus-secondhand-v1.0\  and a zip.
-rem  Run only after build.bat succeeds (all modules merged).
+rem  pack_release.bat - Build and package the M4 Release v1.0
+rem  Output: release\campus-secondhand-v1.0\ and .zip (static exe)
 rem ============================================================
 chcp 65001 >nul
-setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-set NAME=campus-secondhand-v1.0
-set OUT=release
-set PKG=%OUT%\%NAME%
+set "CXX=g++"
+where g++ >nul 2>nul
+if errorlevel 1 (
+    if exist "C:\Program Files\CodeBlocks\MinGW\bin\g++.exe" (
+        set "CXX=C:\Program Files\CodeBlocks\MinGW\bin\g++.exe"
+    ) else (
+        echo [ERROR] g++ not found. Please install Code::Blocks with MinGW or add g++ to PATH.
+        pause
+        exit /b 1
+    )
+)
 
-if not exist "%OUT%" mkdir "%OUT%"
-if exist "%PKG%" rmdir /s /q "%PKG%"
-mkdir "%PKG%"
-mkdir "%PKG%\data"
-mkdir "%PKG%\docs"
-
-echo [1/4] Building ...
-if not exist campus.exe (
-    echo [ERROR] campus.exe not found. Run build.bat first.
+echo [1/2] Compiling Release executable (-O2 -static) ...
+"%CXX%" -std=c++17 -O2 -Wall -Wextra -Iinclude src\*.cpp -o campus.exe -static -finput-charset=UTF-8 -fexec-charset=UTF-8
+if errorlevel 1 (
+    echo [ERROR] Release compile failed. See messages above.
     pause
     exit /b 1
 )
 
-echo [2/4] Copying files ...
-copy /y campus.exe            "%PKG%\"            >nul
-copy /y run.bat               "%PKG%\"            >nul
-copy /y README.md             "%PKG%\"            >nul
-copy /y data\items.txt        "%PKG%\data\"       >nul
-if exist "docs\编译运行说明.md" copy /y "docs\编译运行说明.md" "%PKG%\docs\" >nul
-if exist "docs\数据文件格式.md" copy /y "docs\数据文件格式.md" "%PKG%\docs\" >nul
-if exist "docs\AI使用说明.md"   copy /y "docs\AI使用说明.md"   "%PKG%\docs\" >nul
-
-echo [3/4] Writing version note ...
-(
-    echo 校园二手物品交易管理系统 v1.0
-    echo 构建日期: %date% %time%
-    echo 编译器: %CXX%
-    echo.
-    echo 运行方法: 双击 run.bat, 或在本目录执行 campus.exe
-    echo 数据文件: data\items.txt
-) > "%PKG%\版本说明.txt"
-
-echo [4/4] Zipping ...
-if exist "%OUT%\%NAME%.zip" del /q "%OUT%\%NAME%.zip"
-powershell -NoProfile -Command "Compress-Archive -Path '%PKG%\*' -DestinationPath '%OUT%\%NAME%.zip' -Force"
+echo [2/2] Packaging release folder and zip ...
+set "CXX=%CXX%"
+powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand JABFAHIAcgBvAHIAQQBjAHQAaQBvAG4AUAByAGUAZgBlAHIAZQBuAGMAZQAgAD0AIAAiAFMAdABvAHAAIgAKACQAcABrAGcAIAA9ACAASgBvAGkAbgAtAFAAYQB0AGgAIAAkAFAAVwBEACAAIgByAGUAbABlAGEAcwBlAFwAYwBhAG0AcAB1AHMALQBzAGUAYwBvAG4AZABoAGEAbgBkAC0AdgAxAC4AMAAiAAoAaQBmACgAVABlAHMAdAAtAFAAYQB0AGgAIAAkAHAAawBnACkAewAgAFIAZQBtAG8AdgBlAC0ASQB0AGUAbQAgACQAcABrAGcAIAAtAFIAZQBjAHUAcgBzAGUAIAAtAEYAbwByAGMAZQAgAH0ACgBOAGUAdwAtAEkAdABlAG0AIAAtAEkAdABlAG0AVAB5AHAAZQAgAEQAaQByAGUAYwB0AG8AcgB5ACAALQBQAGEAdABoACAAIgAkAHAAawBnAFwAZABhAHQAYQAiACAALQBGAG8AcgBjAGUAIAB8ACAATwB1AHQALQBOAHUAbABsAAoATgBlAHcALQBJAHQAZQBtACAALQBJAHQAZQBtAFQAeQBwAGUAIABEAGkAcgBlAGMAdABvAHIAeQAgAC0AUABhAHQAaAAgACIAJABwAGsAZwBcAGQAbwBjAHMAIgAgAC0ARgBvAHIAYwBlACAAfAAgAE8AdQB0AC0ATgB1AGwAbAAKAEMAbwBwAHkALQBJAHQAZQBtACAAIgBjAGEAbQBwAHUAcwAuAGUAeABlACIAIAAkAHAAawBnACAALQBGAG8AcgBjAGUACgBDAG8AcAB5AC0ASQB0AGUAbQAgACIAcgB1AG4ALgBiAGEAdAAiACAAJABwAGsAZwAgAC0ARgBvAHIAYwBlAAoAQwBvAHAAeQAtAEkAdABlAG0AIAAiAFIARQBBAEQATQBFAC4AbQBkACIAIAAkAHAAawBnACAALQBGAG8AcgBjAGUACgBDAG8AcAB5AC0ASQB0AGUAbQAgACIAZABhAHQAYQBcAGkAdABlAG0AcwAuAHQAeAB0ACIAIAAiACQAcABrAGcAXABkAGEAdABhAFwAIgAgAC0ARgBvAHIAYwBlAAoAZgBvAHIAZQBhAGMAaAAoACQAZAAgAGkAbgAgAEAAKAAiABZ/0YvQj0yI9IsOZi4AbQBkACIALAAiAHBlbmOHZfZOPGgPXy4AbQBkACIALAAiAEEASQB/Tyh19IsOZi4AbQBkACIAKQApAHsACgAgACAAJABzAHIAYwAgAD0AIABKAG8AaQBuAC0AUABhAHQAaAAgACIAZABvAGMAcwAiACAAJABkAAoAIAAgAGkAZgAoAFQAZQBzAHQALQBQAGEAdABoACAAJABzAHIAYwApAHsAIABDAG8AcAB5AC0ASQB0AGUAbQAgACQAcwByAGMAIAAiACQAcABrAGcAXABkAG8AYwBzAFwAIgAgAC0ARgBvAHIAYwBlACAAfQAKAH0ACgAkAEUAcgByAG8AcgBBAGMAdABpAG8AbgBQAHIAZQBmAGUAcgBlAG4AYwBlACAAPQAgACIAUwB0AG8AcAAiAAoAJABwAGsAZwAgAD0AIABKAG8AaQBuAC0AUABhAHQAaAAgACQAUABXAEQAIAAiAHIAZQBsAGUAYQBzAGUAXABjAGEAbQBwAHUAcwAtAHMAZQBjAG8AbgBkAGgAYQBuAGQALQB2ADEALgAwACIACgAkAG4AbwB0AGUAIAA9ACAAQAAiAAoAIWjtVoxOS2JpcsFUpE4TZqF7BnT7fN9+IAB2ADEALgAwAAj/UgBlAGwAZQBhAHMAZQAgANFTA14FUwn/CgAKABZ/0YvCU3BlGv9NAGkAbgBHAFcAIABnACsAKwAI/y0AcwB0AGQAPQBjACsAKwAxADcAIAAtAE8AMgAgAC0AcwB0AGEAdABpAGMADP9ZlwFg/pSlY9CPTIiTXgz/4GUAl4lbxYggAE0AaQBuAEcAVwAJ/woAkG4BePpXv34a/0cAaQB0AEgAdQBiACAA006TXiAAbQBhAGkAbgAgAAZSL2UI/wBnyH4HaH575U4gAHYAMQAuADAALQBmAGkAbgBhAGwAIAA6TsZRCf8KAAoA0I9MiLll1Wwa/8xT+1EgAHIAdQBuAC4AYgBhAHQACP+oY1CDDP8aT+qBqFIHUmJjMFIsZ+52VV+NUS9UqFILeo9eCf8KAHBlbmOHZfZOGv9kAGEAdABhAFwAaQB0AGUAbQBzAC4AdAB4AHQACP8yADAAIABhZzdoi09wZW5jDP9VAFQARgAtADgAIAAWfwF4Cf8KAO52VV/TfoRnGv9jAGEAbQBwAHUAcwAuAGUAeABlACAAKwAgAHIAdQBuAC4AYgBhAHQAIAArACAAZABhAHQAYQBcAGkAdABlAG0AcwAuAHQAeAB0ACAAKwAgAFIARQBBAEQATQBFAC4AbQBkACAAKwAgAEhyLGf0iw5mLgB0AHgAdAAgACsAIABkAG8AYwBzAFwACgAKAOhsD2GLTnmYGv8KADEALgAgAOOJi1MgAHoAaQBwACAA9mX3i0hRDDBoUeiQ44mLUw0wMFJuZhqQh2X2TjlZDP8NToGJ9HalYyhXi1MpfwVThJjIiZd641PMkcxT+1EgAGUAeABlAAj/JlQZUn5iDU4wUsFluY+EdiAAZABhAHQAYQAgAIdl9k45WQn/AjAKADIALgAgANCPTIgsZwt6j14NTgCXgYmJW8WIFn/Ri2hWG//lgihXIABjAG0AZAAgAC1Ozk52UdZO7nZVX/R2pWMDjCh1LGcgAGUAeABlACAAhHbdfvlb742EXwz/+l6uizllKHUgAHIAdQBuAC4AYgBhAHQAIAAvVKhS5U7dT8GL2J6ki3BlbmPvjYRfY2tueAIwCgAiAEAACgAkAG4AbwB0AGUAIAArAD0AIAAiAGAAcgBgAG4AQgB1AGkAbABkACAAZABhAHQAZQA6ACAAIgAgACsAIAAoAEcAZQB0AC0ARABhAHQAZQAgAC0ARgBvAHIAbQBhAHQAIAAiAHkAeQB5AHkALQBNAE0ALQBkAGQAIABIAEgAOgBtAG0AIgApACAAKwAgACIAYAByAGAAbgAiAAoAJABuAG8AdABlACAAKwA9ACAAIgBDAG8AbQBwAGkAbABlAHIAOgAgAE0AaQBuAEcAVwAgAGcAKwArACAAIgAgACsAIAAoACgAJgAgACQAZQBuAHYAOgBDAFgAWAAgAC0AZAB1AG0AcABmAHUAbABsAHYAZQByAHMAaQBvAG4AIAAtAGQAdQBtAHAAdgBlAHIAcwBpAG8AbgApAC4AVAByAGkAbQAoACkAKQAgACsAIAAiAGAAcgBgAG4AIgAKAFsASQBPAC4ARgBpAGwAZQBdADoAOgBXAHIAaQB0AGUAQQBsAGwAVABlAHgAdAAoACgASgBvAGkAbgAtAFAAYQB0AGgAIAAkAHAAawBnACAAIgBIcixn9IsOZi4AdAB4AHQAIgApACwAIAAkAG4AbwB0AGUALAAgACgATgBlAHcALQBPAGIAagBlAGMAdAAgAFQAZQB4AHQALgBVAFQARgA4AEUAbgBjAG8AZABpAG4AZwAgACQAZgBhAGwAcwBlACkAKQAKACQAegBpAHAAIAA9ACAASgBvAGkAbgAtAFAAYQB0AGgAIAAkAFAAVwBEACAAIgByAGUAbABlAGEAcwBlAFwAYwBhAG0AcAB1AHMALQBzAGUAYwBvAG4AZABoAGEAbgBkAC0AdgAxAC4AMAAuAHoAaQBwACIACgBpAGYAKABUAGUAcwB0AC0AUABhAHQAaAAgACQAegBpAHAAKQB7ACAAUgBlAG0AbwB2AGUALQBJAHQAZQBtACAAJAB6AGkAcAAgAC0ARgBvAHIAYwBlACAAfQAKAEMAbwBtAHAAcgBlAHMAcwAtAEEAcgBjAGgAaQB2AGUAIAAtAFAAYQB0AGgAIAAkAHAAawBnACAALQBEAGUAcwB0AGkAbgBhAHQAaQBvAG4AUABhAHQAaAAgACQAegBpAHAAIAAtAEYAbwByAGMAZQAKAFcAcgBpAHQAZQAtAE8AdQB0AHAAdQB0ACAAIgBQAFMAXwBQAEEAQwBLAF8ATwBLACIA
+if errorlevel 1 (
+    echo [ERROR] Packaging step failed.
+    pause
+    exit /b 1
+)
 
 echo.
-echo Done.
-echo   Folder: %PKG%
-echo   Zip   : %OUT%\%NAME%.zip
+echo [OK] Release folder: release\campus-secondhand-v1.0\
+echo      Release zip   : release\campus-secondhand-v1.0.zip
 echo.
-echo Next: copy the folder to a clean path (e.g. D:\test\) and
-echo        double-click run.bat to verify it works outside the repo.
 pause
+exit /b 0
